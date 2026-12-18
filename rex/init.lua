@@ -1,0 +1,1 @@
+-- Rex config migrated from Ghostty and iTerm2: no key bindings to carry over.

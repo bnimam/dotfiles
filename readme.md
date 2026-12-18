@@ -103,6 +103,8 @@ sudo rm -rf ~/.local/share/nvim
 ln -s ~/dotfiles/nvim ~/.config/nvim
 mkdir -p ~/.config/ghostty
 ln -s ~/dotfiles/ghostty/config ~/.config/ghostty/config
+mkdir -p ~/.config/rex
+ln -sf ~/dotfiles/rex/init.lua ~/.config/rex/init.lua
 ln -sf ~/dotfiles/.tmux.conf ~/.tmux.conf
 mkdir -p ~/.config/fish
 ln -sf ~/dotfiles/fish/config.fish ~/.config/fish/config.fish
