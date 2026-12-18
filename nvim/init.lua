@@ -40,8 +40,8 @@ end)
 vim.api.nvim_create_autocmd("TermOpen", {
     group = vim.api.nvim_create_augroup("custom-term-open", { clear = true }),
     callback = function()
-        vim.opt.number = false
-        vim.opt.relativenumber = false
+        vim.opt_local.number = false
+        vim.opt_local.relativenumber = false
         -- Ignore space as leader key in terminal mode
         vim.keymap.set("t", "<Space>", "<Space>", { buffer = true, nowait = true })
     end,
@@ -50,7 +50,16 @@ vim.api.nvim_create_autocmd("TermOpen", {
 -- Esc exits terminal mode, then you can use normal Ctrl+W movements
 vim.keymap.set("t", "<Esc>", "<C-\\><C-n>", { desc = "Exit terminal mode", nowait = true })
 
-require("configs.float-term")
+-- Cmd+Esc sends a literal <Esc> to the terminal job (needs a terminal that speaks the
+-- kitty keyboard protocol, e.g. Ghostty).
+vim.keymap.set("t", "<D-Esc>", function()
+    local chan = vim.b.terminal_job_id
+    if chan then
+        vim.api.nvim_chan_send(chan, "\27")
+    end
+end, { desc = "Send <Esc> to terminal", nowait = true })
+
+require("configs.term-buffers")
 
 -- Better mouse scrolling
 vim.api.nvim_set_keymap("n", "<ScrollWheelUp>", "<C-y>", { noremap = true, silent = true })
