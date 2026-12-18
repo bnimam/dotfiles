@@ -69,7 +69,8 @@ local function create(kind)
     })
 
     k.count = k.count + 1
-    pcall(vim.api.nvim_buf_set_name, buf, ("%s %d"):format(k.label, k.count))
+    vim.b[buf].term_default_name = ("%s %d"):format(k.label, k.count)
+    pcall(vim.api.nvim_buf_set_name, buf, vim.b[buf].term_default_name)
     table.insert(k.bufs, buf)
     k.last = buf
     vim.b[buf].managed_term = kind
@@ -111,6 +112,41 @@ local function open(kind)
     vim.api.nvim_set_current_win(target_win())
     vim.cmd("startinsert")
 end
+
+-- Name the buffer (and so its tabufline tab) after the title the program sets via
+-- OSC 0/2, e.g. Claude Code's session name. Falls back to "Terminal N" if cleared.
+local function set_name(buf, name)
+    name = name:gsub("/", "-")
+    for i = 1, 20 do
+        local candidate = i == 1 and name or ("%s (%d)"):format(name, i)
+        if vim.api.nvim_buf_get_name(buf):match("[^/]*$") == candidate then
+            return
+        end
+        if pcall(vim.api.nvim_buf_set_name, buf, candidate) then
+            return
+        end
+    end
+end
+
+vim.api.nvim_create_autocmd("TermRequest", {
+    group = vim.api.nvim_create_augroup("term-buffers-title", { clear = true }),
+    callback = function(args)
+        local kind = vim.b[args.buf].managed_term
+        if not kind then
+            return
+        end
+        local code, title = args.data.sequence:match("^\27%](%d+);(.*)$")
+        if code ~= "0" and code ~= "2" then
+            return
+        end
+        title = vim.trim(title:gsub("[%z\1-\31\127]", ""))
+        if title == "" then
+            title = vim.b[args.buf].term_default_name
+        end
+        set_name(args.buf, title)
+        vim.cmd("redrawtabline")
+    end,
+})
 
 -- Track the most recently used buffer per kind, and enter insert mode on arrival.
 vim.api.nvim_create_autocmd("BufEnter", {
